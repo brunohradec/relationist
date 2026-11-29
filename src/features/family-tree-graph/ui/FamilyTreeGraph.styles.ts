@@ -8,5 +8,4 @@ export const FamilyTreeGraphCanvas = styled.div`
     --xy-background-color: ${({ theme }) => theme.colors.background};
     --xy-node-color: ${({ theme }) => theme.colors.text};
     --xy-edge-stroke: ${({ theme }) => theme.colors.border};
-    --xy-handle-background-color: ${({ theme }) => theme.colors.border};
 `;

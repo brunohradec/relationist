@@ -2,13 +2,16 @@ import { ReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { useFamilyTreeStore } from "@/entities/family-tree";
 import { useFamilyTreeLayout } from "../api/queries";
-import { FamilyNode } from "./FamilyNode";
 import { FamilyTreeGraphCanvas } from "./FamilyTreeGraph.styles";
 import { PersonNode } from "./PersonNode";
+import { RoutedEdge } from "./RoutedEdge";
 
 const NODE_TYPES = {
     person: PersonNode,
-    family: FamilyNode,
+};
+
+const EDGE_TYPES = {
+    routed: RoutedEdge,
 };
 
 export function FamilyTreeGraph() {
@@ -37,6 +40,7 @@ export function FamilyTreeGraph() {
                 nodes={layout.nodes}
                 edges={layout.edges}
                 nodeTypes={NODE_TYPES}
+                edgeTypes={EDGE_TYPES}
                 nodesDraggable={false}
                 nodesConnectable={false}
                 forceColorMode="light"

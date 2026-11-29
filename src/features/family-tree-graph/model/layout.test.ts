@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { FamilyTree } from "@/entities/family-tree";
 import { layoutFamilyTree } from "./layout";
 
+type FamilyTreeLayout = Awaited<ReturnType<typeof layoutFamilyTree>>;
+
 const familyTree: FamilyTree = {
     people: [
         { id: "@FATHER@", name: "John Smith" },
@@ -17,45 +19,148 @@ const familyTree: FamilyTree = {
     ],
 };
 
+/** Finds the edges and the middle of a person's box on the canvas. */
+function getBox(layout: FamilyTreeLayout, id: string) {
+    const node = layout.nodes.find((node) => node.id === id);
+
+    if (!node) {
+        throw new Error(`There is no node for ${id}.`);
+    }
+
+    const { position, width = 0, height = 0 } = node;
+
+    return {
+        left: position.x,
+        right: position.x + width,
+        top: position.y,
+        bottom: position.y + height,
+        centerX: position.x + width / 2,
+        centerY: position.y + height / 2,
+    };
+}
+
+function getPoints(layout: FamilyTreeLayout, edgeId: string) {
+    const edge = layout.edges.find((edge) => edge.id === edgeId);
+
+    if (!edge?.data) {
+        throw new Error(`There is no edge ${edgeId}.`);
+    }
+
+    return edge.data.points;
+}
+
 describe("layoutFamilyTree", () => {
-    it("creates a node for every person and every family", async () => {
+    it("creates a node for every person", async () => {
         const layout = await layoutFamilyTree(familyTree);
 
         expect(layout.nodes.map((node) => node.id)).toEqual([
             "@FATHER@",
             "@MOTHER@",
             "@CHILD@",
-            "@F1@",
         ]);
     });
 
-    it("connects the partners to their family and the family to its children", async () => {
+    it("places partners side by side on the same row", async () => {
         const layout = await layoutFamilyTree(familyTree);
 
-        expect(layout.edges.map((edge) => [edge.source, edge.target])).toEqual([
-            ["@FATHER@", "@F1@"],
-            ["@MOTHER@", "@F1@"],
-            ["@F1@", "@CHILD@"],
-        ]);
+        const father = getBox(layout, "@FATHER@");
+        const mother = getBox(layout, "@MOTHER@");
+
+        expect(mother.top).toBe(father.top);
+        expect(mother.left).toBeGreaterThan(father.right);
     });
 
-    it("places parents above their family and the family above the children", async () => {
-        const layout = await layoutFamilyTree(familyTree);
-
-        const yOf = (id: string) =>
-            layout.nodes.find((node) => node.id === id)?.position.y ?? NaN;
-
-        expect(yOf("@FATHER@")).toBeLessThan(yOf("@F1@"));
-        expect(yOf("@F1@")).toBeLessThan(yOf("@CHILD@"));
-    });
-
-    it("leaves out links to people who are missing from the file", async () => {
-        const brokenTree: FamilyTree = {
-            people: [{ id: "@CHILD@", name: "Ana Smith" }],
+    it("places a person with two partners between them", async () => {
+        const remarriedTree: FamilyTree = {
+            people: [
+                { id: "@FIRST_WIFE@" },
+                { id: "@HUSBAND@" },
+                { id: "@SECOND_WIFE@" },
+            ],
             families: [
                 {
                     id: "@F1@",
-                    partnerIds: ["@MISSING@"],
+                    partnerIds: ["@HUSBAND@", "@FIRST_WIFE@"],
+                    childIds: [],
+                },
+                {
+                    id: "@F2@",
+                    partnerIds: ["@HUSBAND@", "@SECOND_WIFE@"],
+                    childIds: [],
+                },
+            ],
+        };
+
+        const layout = await layoutFamilyTree(remarriedTree);
+
+        const husband = getBox(layout, "@HUSBAND@");
+        const [leftWife, rightWife] = [
+            getBox(layout, "@FIRST_WIFE@"),
+            getBox(layout, "@SECOND_WIFE@"),
+        ].sort((a, b) => a.left - b.left);
+
+        expect(husband.left).toBeGreaterThan(leftWife?.right ?? NaN);
+        expect(husband.right).toBeLessThan(rightWife?.left ?? NaN);
+    });
+
+    it("places children below their parents", async () => {
+        const layout = await layoutFamilyTree(familyTree);
+
+        expect(getBox(layout, "@CHILD@").top).toBeGreaterThan(
+            getBox(layout, "@FATHER@").bottom,
+        );
+    });
+
+    it("draws a line between the partners", async () => {
+        const layout = await layoutFamilyTree(familyTree);
+
+        const father = getBox(layout, "@FATHER@");
+        const mother = getBox(layout, "@MOTHER@");
+
+        expect(getPoints(layout, "@F1@:partners")).toEqual([
+            { x: father.right, y: father.centerY },
+            { x: mother.left, y: mother.centerY },
+        ]);
+    });
+
+    it("draws the line to a child from the middle of the partner line to the top of the child", async () => {
+        const layout = await layoutFamilyTree(familyTree);
+
+        const father = getBox(layout, "@FATHER@");
+        const mother = getBox(layout, "@MOTHER@");
+        const child = getBox(layout, "@CHILD@");
+        const points = getPoints(layout, "@F1@->@CHILD@");
+
+        expect(points.at(0)).toEqual({
+            x: (father.right + mother.left) / 2,
+            y: father.centerY,
+        });
+        expect(points.at(-1)).toEqual({ x: child.centerX, y: child.top });
+    });
+
+    it("draws every line with only horizontal and vertical segments", async () => {
+        const layout = await layoutFamilyTree(familyTree);
+
+        for (const edge of layout.edges) {
+            const points = getPoints(layout, edge.id);
+            expect(points.length).toBeGreaterThanOrEqual(2);
+
+            for (let index = 1; index < points.length; index++) {
+                const from = points[index - 1];
+                const to = points[index];
+                const isStraight = from?.x === to?.x || from?.y === to?.y;
+                expect(isStraight).toBe(true);
+            }
+        }
+    });
+
+    it("leaves out people who are missing from the file and draws the line from the parent who is there", async () => {
+        const brokenTree: FamilyTree = {
+            people: [{ id: "@MOTHER@" }, { id: "@CHILD@" }],
+            families: [
+                {
+                    id: "@F1@",
+                    partnerIds: ["@MISSING@", "@MOTHER@"],
                     childIds: ["@CHILD@"],
                 },
             ],
@@ -63,8 +168,11 @@ describe("layoutFamilyTree", () => {
 
         const layout = await layoutFamilyTree(brokenTree);
 
-        expect(layout.edges.map((edge) => [edge.source, edge.target])).toEqual([
-            ["@F1@", "@CHILD@"],
-        ]);
+        const mother = getBox(layout, "@MOTHER@");
+        expect(layout.edges.map((edge) => edge.id)).toEqual(["@F1@->@CHILD@"]);
+        expect(getPoints(layout, "@F1@->@CHILD@").at(0)).toEqual({
+            x: mother.centerX,
+            y: mother.bottom,
+        });
     });
 });
