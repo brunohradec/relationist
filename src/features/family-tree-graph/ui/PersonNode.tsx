@@ -1,16 +1,12 @@
-import { Position, type Node, type NodeProps } from "@xyflow/react";
-import { formatLifespan, type Person } from "@/entities/family-tree";
+import { Position, type NodeProps } from "@xyflow/react";
+import { formatLifespan } from "@/entities/family-tree";
+import type { PersonNodeType } from "../model/layout";
 import { useExpandedPeopleStore } from "../model/store";
 import {
     PersonNodeBox,
     PersonNodeHandle,
     PersonNodeToggle,
 } from "./PersonNode.styles";
-
-export type PersonNodeType = Node<
-    { person: Person; hiddenRelativeCount: number },
-    "person"
->;
 
 export function PersonNode({ data }: NodeProps<PersonNodeType>) {
     const { person, hiddenRelativeCount } = data;

@@ -51,7 +51,10 @@ function getPoints(layout: FamilyTreeLayout, edgeId: string) {
 
 describe("layoutFamilyTree", () => {
     it("creates a node for every person", async () => {
-        const layout = await layoutFamilyTree(familyTree);
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         expect(layout.nodes.map((node) => node.id)).toEqual([
             "@FATHER@",
@@ -60,8 +63,30 @@ describe("layoutFamilyTree", () => {
         ]);
     });
 
+    it("gives each person's node the number of their hidden relatives", async () => {
+        const hiddenRelativeCounts = new Map([["@FATHER@", 2]]);
+
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts,
+        });
+
+        const counts = layout.nodes.map((node) => [
+            node.id,
+            node.data.hiddenRelativeCount,
+        ]);
+        expect(counts).toEqual([
+            ["@FATHER@", 2],
+            ["@MOTHER@", 0],
+            ["@CHILD@", 0],
+        ]);
+    });
+
     it("places partners side by side on the same row", async () => {
-        const layout = await layoutFamilyTree(familyTree);
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         const father = getBox(layout, "@FATHER@");
         const mother = getBox(layout, "@MOTHER@");
@@ -91,7 +116,10 @@ describe("layoutFamilyTree", () => {
             ],
         };
 
-        const layout = await layoutFamilyTree(remarriedTree);
+        const layout = await layoutFamilyTree({
+            familyTree: remarriedTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         const husband = getBox(layout, "@HUSBAND@");
         const [leftWife, rightWife] = [
@@ -104,7 +132,10 @@ describe("layoutFamilyTree", () => {
     });
 
     it("places children below their parents", async () => {
-        const layout = await layoutFamilyTree(familyTree);
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         expect(getBox(layout, "@CHILD@").top).toBeGreaterThan(
             getBox(layout, "@FATHER@").bottom,
@@ -112,7 +143,10 @@ describe("layoutFamilyTree", () => {
     });
 
     it("draws a line between the partners", async () => {
-        const layout = await layoutFamilyTree(familyTree);
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         const father = getBox(layout, "@FATHER@");
         const mother = getBox(layout, "@MOTHER@");
@@ -124,7 +158,10 @@ describe("layoutFamilyTree", () => {
     });
 
     it("draws the line to a child from the middle of the partner line to the top of the child", async () => {
-        const layout = await layoutFamilyTree(familyTree);
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         const father = getBox(layout, "@FATHER@");
         const mother = getBox(layout, "@MOTHER@");
@@ -139,7 +176,10 @@ describe("layoutFamilyTree", () => {
     });
 
     it("draws every line with only horizontal and vertical segments", async () => {
-        const layout = await layoutFamilyTree(familyTree);
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         for (const edge of layout.edges) {
             const points = getPoints(layout, edge.id);
@@ -166,7 +206,10 @@ describe("layoutFamilyTree", () => {
             ],
         };
 
-        const layout = await layoutFamilyTree(singleParentTree);
+        const layout = await layoutFamilyTree({
+            familyTree: singleParentTree,
+            hiddenRelativeCounts: new Map(),
+        });
 
         const mother = getBox(layout, "@MOTHER@");
         expect(layout.edges.map((edge) => edge.id)).toEqual(["@F1@->@CHILD@"]);

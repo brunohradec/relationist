@@ -1,7 +1,8 @@
 import type { Edge, Node, XYPosition } from "@xyflow/react";
 import type { ElkExtendedEdge, ElkNode, ElkPort } from "elkjs/lib/elk-api";
 import ELK from "elkjs/lib/elk.bundled.js";
-import type { Family, FamilyTree, Person } from "@/entities/family-tree";
+import type { Family, Person } from "@/entities/family-tree";
+import type { CollapsedFamilyTree } from "./collapse";
 import { groupPartners } from "./partners";
 
 const PERSON_NODE_WIDTH = 180;
@@ -9,7 +10,10 @@ const PERSON_NODE_HEIGHT = 60;
 const PARTNER_GAP = 40;
 const ORIGIN: XYPosition = { x: 0, y: 0 };
 
-export type PersonLayoutNode = Node<{ person: Person }, "person">;
+export type PersonNodeType = Node<
+    { person: Person; hiddenRelativeCount: number },
+    "person"
+>;
 export type RoutedEdgeType = Edge<{ points: XYPosition[] }, "routed">;
 
 const elk = new ELK();
@@ -32,7 +36,10 @@ const LAYOUT_OPTIONS = {
  * Partners are laid out as one group, side by side, with a line between them.
  * The line to their children starts from the middle of that line.
  */
-export async function layoutFamilyTree({ people, families }: FamilyTree) {
+export async function layoutFamilyTree({
+    familyTree: { people, families },
+    hiddenRelativeCounts,
+}: CollapsedFamilyTree) {
     const groups = groupPartners(people, families);
     const offsets = getOffsetsInGroup(groups);
 
@@ -59,7 +66,11 @@ export async function layoutFamilyTree({ people, families }: FamilyTree) {
 
     return {
         nodes: people.map((person) =>
-            createPersonNode(person, positions.get(person.id) ?? ORIGIN),
+            createPersonNode(
+                person,
+                positions.get(person.id) ?? ORIGIN,
+                hiddenRelativeCounts.get(person.id) ?? 0,
+            ),
         ),
         edges: families.flatMap((family) =>
             createFamilyEdges(family, positions, routes),
@@ -169,14 +180,15 @@ function getRoutePoints({ sections = [] }: ElkExtendedEdge): XYPosition[] {
 function createPersonNode(
     person: Person,
     position: XYPosition,
-): PersonLayoutNode {
+    hiddenRelativeCount: number,
+): PersonNodeType {
     return {
         id: person.id,
         type: "person",
         position,
         width: PERSON_NODE_WIDTH,
         height: PERSON_NODE_HEIGHT,
-        data: { person },
+        data: { person, hiddenRelativeCount },
     };
 }
 

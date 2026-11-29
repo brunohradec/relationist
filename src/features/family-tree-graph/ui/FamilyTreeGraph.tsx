@@ -2,12 +2,11 @@ import { ReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { useFamilyTreeStore, useFocusedPersonId } from "@/entities/family-tree";
 import { useFamilyTreeLayout } from "../api/queries";
-import { collapseFamilyTree } from "../model/collapse";
 import { useExpandedPeopleStore } from "../model/store";
 import { CenterOnPerson } from "./CenterOnPerson";
 import { FamilyTreeGraphCanvas } from "./FamilyTreeGraph.styles";
 import { KeepPersonInPlace } from "./KeepPersonInPlace";
-import { PersonNode, type PersonNodeType } from "./PersonNode";
+import { PersonNode } from "./PersonNode";
 import { RoutedEdge } from "./RoutedEdge";
 
 const NODE_TYPES = {
@@ -25,17 +24,14 @@ export function FamilyTreeGraph() {
     const lastToggledId = useExpandedPeopleStore(
         (state) => state.lastToggledId,
     );
-    const collapsedTree =
-        familyTree &&
-        collapseFamilyTree(familyTree, focusedPersonId, expandedIds);
     const {
         data: layout,
         isPending,
         isError,
         isPlaceholderData,
-    } = useFamilyTreeLayout(collapsedTree?.familyTree);
+    } = useFamilyTreeLayout(familyTree, focusedPersonId, expandedIds);
 
-    if (!familyTree || !collapsedTree) {
+    if (!familyTree) {
         return <p>Choose a GEDCOM file to see its family tree.</p>;
     }
 
@@ -47,19 +43,10 @@ export function FamilyTreeGraph() {
         return <p role="alert">The family tree could not be arranged.</p>;
     }
 
-    const nodes: PersonNodeType[] = layout.nodes.map((node) => ({
-        ...node,
-        data: {
-            ...node.data,
-            hiddenRelativeCount:
-                collapsedTree.hiddenRelativeCounts.get(node.id) ?? 0,
-        },
-    }));
-
     return (
         <FamilyTreeGraphCanvas>
             <ReactFlow
-                nodes={nodes}
+                nodes={layout.nodes}
                 edges={layout.edges}
                 nodeTypes={NODE_TYPES}
                 edgeTypes={EDGE_TYPES}
@@ -73,7 +60,10 @@ export function FamilyTreeGraph() {
                     familyTree={familyTree}
                     isLayoutReady={!isPlaceholderData}
                 />
-                <KeepPersonInPlace personId={lastToggledId} nodes={nodes} />
+                <KeepPersonInPlace
+                    personId={lastToggledId}
+                    nodes={layout.nodes}
+                />
             </ReactFlow>
         </FamilyTreeGraphCanvas>
     );
