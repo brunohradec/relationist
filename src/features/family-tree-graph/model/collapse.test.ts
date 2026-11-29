@@ -141,6 +141,24 @@ describe("collapseFamilyTree", () => {
         expect(getShownIds("@ME@", ["@COUSIN@"])).not.toContain("@COUSIN@");
     });
 
+    it("leaves hidden people out of the shown families", () => {
+        const { familyTree: collapsedTree } = collapseFamilyTree(
+            familyTree,
+            "@ME@",
+            [],
+        );
+
+        expect(
+            collapsedTree.families.find(
+                (family) => family.id === "@AUNT_FAMILY@",
+            ),
+        ).toEqual({
+            id: "@AUNT_FAMILY@",
+            partnerIds: ["@AUNT@"],
+            childIds: [],
+        });
+    });
+
     it("leaves out families where no one is shown", () => {
         const { familyTree: collapsedTree } = collapseFamilyTree(
             familyTree,

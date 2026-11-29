@@ -29,6 +29,10 @@ describe("parseGedcom", () => {
     it("reads families with their partners and children", () => {
         const text = [
             "0 HEAD",
+            "0 @I1@ INDI",
+            "0 @I2@ INDI",
+            "0 @I3@ INDI",
+            "0 @I4@ INDI",
             "0 @F1@ FAM",
             "1 HUSB @I1@",
             "1 WIFE @I2@",
@@ -45,6 +49,26 @@ describe("parseGedcom", () => {
                 partnerIds: ["@I1@", "@I2@"],
                 childIds: ["@I3@", "@I4@"],
             },
+        ]);
+    });
+
+    it("leaves out links to people who are not in the file", () => {
+        const text = [
+            "0 HEAD",
+            "0 @I1@ INDI",
+            "0 @I2@ INDI",
+            "0 @F1@ FAM",
+            "1 HUSB @MISSING_PARTNER@",
+            "1 WIFE @I1@",
+            "1 CHIL @I2@",
+            "1 CHIL @MISSING_CHILD@",
+            "0 TRLR",
+        ].join("\n");
+
+        const familyTree = parseGedcom(text);
+
+        expect(familyTree.families).toEqual([
+            { id: "@F1@", partnerIds: ["@I1@"], childIds: ["@I2@"] },
         ]);
     });
 

@@ -49,29 +49,32 @@ export function collapseFamilyTree(
             people: familyTree.people.filter((person) =>
                 shownIds.has(person.id),
             ),
-            families: familyTree.families.filter((family) =>
-                [...family.partnerIds, ...family.childIds].some((id) =>
-                    shownIds.has(id),
+            // The layout fails on a link to a person who is not shown.
+            families: familyTree.families
+                .map((family) => ({
+                    ...family,
+                    partnerIds: family.partnerIds.filter((id) =>
+                        shownIds.has(id),
+                    ),
+                    childIds: family.childIds.filter((id) => shownIds.has(id)),
+                }))
+                .filter(
+                    (family) =>
+                        family.partnerIds.length + family.childIds.length > 0,
                 ),
-            ),
         },
         hiddenRelativeCounts,
     };
 }
 
-// Links to people who are not in the file are left out.
-function findRelatives({ people, families }: FamilyTree): Relatives {
-    const personIds = new Set(people.map((person) => person.id));
+function findRelatives({ families }: FamilyTree): Relatives {
     const relatives: Relatives = {
         parentsOf: new Map(),
         partnersOf: new Map(),
         childrenOf: new Map(),
     };
 
-    for (const family of families) {
-        const partnerIds = family.partnerIds.filter((id) => personIds.has(id));
-        const childIds = family.childIds.filter((id) => personIds.has(id));
-
+    for (const { partnerIds, childIds } of families) {
         for (const partnerId of partnerIds) {
             addAll(
                 relatives.partnersOf,

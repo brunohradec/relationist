@@ -21,11 +21,16 @@ export function parseGedcom(text: string): FamilyTree {
         throw new GedcomError("This is not a GEDCOM file.");
     }
 
+    const people = records
+        .filter((record) => record.tag === "INDI")
+        .map(toPerson);
+    const personIds = new Set(people.map((person) => person.id));
+
     return {
-        people: records.filter((record) => record.tag === "INDI").map(toPerson),
+        people,
         families: records
             .filter((record) => record.tag === "FAM")
-            .map(toFamily),
+            .map((record) => toFamily(record, personIds)),
     };
 }
 
@@ -80,11 +85,16 @@ function toPerson(record: GedcomNode): Person {
     };
 }
 
-function toFamily(record: GedcomNode): Family {
+// A broken file can point to people who are not in it. Those links are left out.
+function toFamily(record: GedcomNode, personIds: Set<string>): Family {
     return {
         id: getId(record),
-        partnerIds: findValues(record, ["HUSB", "WIFE"]),
-        childIds: findValues(record, ["CHIL"]),
+        partnerIds: findValues(record, ["HUSB", "WIFE"]).filter((id) =>
+            personIds.has(id),
+        ),
+        childIds: findValues(record, ["CHIL"]).filter((id) =>
+            personIds.has(id),
+        ),
     };
 }
 

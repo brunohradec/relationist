@@ -154,19 +154,19 @@ describe("layoutFamilyTree", () => {
         }
     });
 
-    it("leaves out people who are missing from the file and draws the line from the parent who is there", async () => {
-        const brokenTree: FamilyTree = {
+    it("draws the line to the child of a single parent from the bottom of the parent's box", async () => {
+        const singleParentTree: FamilyTree = {
             people: [{ id: "@MOTHER@" }, { id: "@CHILD@" }],
             families: [
                 {
                     id: "@F1@",
-                    partnerIds: ["@MISSING@", "@MOTHER@"],
+                    partnerIds: ["@MOTHER@"],
                     childIds: ["@CHILD@"],
                 },
             ],
         };
 
-        const layout = await layoutFamilyTree(brokenTree);
+        const layout = await layoutFamilyTree(singleParentTree);
 
         const mother = getBox(layout, "@MOTHER@");
         expect(layout.edges.map((edge) => edge.id)).toEqual(["@F1@->@CHILD@"]);

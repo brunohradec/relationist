@@ -32,9 +32,8 @@ const LAYOUT_OPTIONS = {
  * Partners are laid out as one group, side by side, with a line between them.
  * The line to their children starts from the middle of that line.
  */
-export async function layoutFamilyTree(familyTree: FamilyTree) {
-    const families = removeMissingPeople(familyTree);
-    const groups = groupPartners(familyTree.people, families);
+export async function layoutFamilyTree({ people, families }: FamilyTree) {
+    const groups = groupPartners(people, families);
     const offsets = getOffsetsInGroup(groups);
 
     const graph = await elk.layout({
@@ -59,25 +58,13 @@ export async function layoutFamilyTree(familyTree: FamilyTree) {
     );
 
     return {
-        nodes: familyTree.people.map((person) =>
+        nodes: people.map((person) =>
             createPersonNode(person, positions.get(person.id) ?? ORIGIN),
         ),
         edges: families.flatMap((family) =>
             createFamilyEdges(family, positions, routes),
         ),
     };
-}
-
-// A broken file can point to people who are not in it.
-// ELK fails on a line to a missing node, so those links are left out.
-function removeMissingPeople({ people, families }: FamilyTree): Family[] {
-    const personIds = new Set(people.map((person) => person.id));
-
-    return families.map((family) => ({
-        ...family,
-        partnerIds: family.partnerIds.filter((id) => personIds.has(id)),
-        childIds: family.childIds.filter((id) => personIds.has(id)),
-    }));
 }
 
 /** Finds how far each person is from the left edge of their group. */
