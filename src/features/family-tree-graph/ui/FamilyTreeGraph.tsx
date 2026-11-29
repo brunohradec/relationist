@@ -40,6 +40,7 @@ export function FamilyTreeGraph() {
                 nodesDraggable={false}
                 nodesConnectable={false}
                 forceColorMode="light"
+                proOptions={{ hideAttribution: true }}
                 fitView
             />
         </FamilyTreeGraphCanvas>
