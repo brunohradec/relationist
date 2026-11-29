@@ -1,5 +1,5 @@
 import { Position, type NodeProps } from "@xyflow/react";
-import { formatLifespan } from "@/entities/family-tree";
+import { formatLifespan, formatName } from "@/entities/family-tree";
 import type { PersonNodeType } from "../model/layout";
 import { useExpandedPeopleStore } from "../model/store";
 import {
@@ -22,7 +22,7 @@ export function PersonNode({ data }: NodeProps<PersonNodeType>) {
     return (
         <PersonNodeBox>
             <PersonNodeHandle type="target" position={Position.Top} />
-            <div>{person.name ?? "Unknown name"}</div>
+            <div>{formatName(person)}</div>
             {lifespan && <div>{lifespan}</div>}
             {canToggle && (
                 <PersonNodeToggle

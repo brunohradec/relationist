@@ -1,5 +1,6 @@
 import {
     formatLifespan,
+    formatName,
     getBirthYear,
     type Person,
 } from "@/entities/family-tree";
@@ -36,7 +37,7 @@ export function createPersonOptions(people: Person[]): PersonOption[] {
 }
 
 function formatLabel(person: Person) {
-    const name = person.name ?? "Unknown name";
+    const name = formatName(person);
     const lifespan = formatLifespan(person);
 
     return lifespan ? `${name} (${lifespan})` : name;
