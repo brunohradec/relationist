@@ -8,6 +8,8 @@ import { groupPartners } from "./partners";
 const PERSON_NODE_WIDTH = 180;
 const PERSON_NODE_HEIGHT = 60;
 const PARTNER_GAP = 40;
+// The distance from one partner's left edge to the next one's.
+const PARTNER_STEP = PERSON_NODE_WIDTH + PARTNER_GAP;
 const ORIGIN: XYPosition = { x: 0, y: 0 };
 
 export type PersonNodeType = Node<
@@ -41,12 +43,11 @@ export async function layoutFamilyTree({
     hiddenRelativeCounts,
 }: CollapsedFamilyTree) {
     const groups = groupPartners(people, families);
-    const offsets = getOffsetsInGroup(groups);
 
     const graph = await elk.layout({
         id: "root",
         layoutOptions: LAYOUT_OPTIONS,
-        children: groups.map((group) => toElkNode(group, families, offsets)),
+        children: groups.map((group) => toElkNode(group, families)),
         edges: families.flatMap(toElkEdges),
     });
 
@@ -56,9 +57,9 @@ export async function layoutFamilyTree({
     const positions = new Map<string, XYPosition>();
     for (const group of groups) {
         const { x, y } = groupPositions.get(getGroupId(group)) ?? ORIGIN;
-        for (const id of group) {
-            positions.set(id, { x: x + (offsets.get(id) ?? 0), y });
-        }
+        group.forEach((id, index) => {
+            positions.set(id, { x: x + index * PARTNER_STEP, y });
+        });
     }
     const routes = new Map(
         graph.edges?.map((edge) => [edge.id, getRoutePoints(edge)]),
@@ -78,21 +79,25 @@ export async function layoutFamilyTree({
     };
 }
 
-/** Finds how far each person is from the left edge of their group. */
-function getOffsetsInGroup(groups: string[][]) {
-    const offsets = new Map<string, number>();
-
-    for (const group of groups) {
-        group.forEach((id, index) => {
-            offsets.set(id, index * (PERSON_NODE_WIDTH + PARTNER_GAP));
-        });
-    }
-
-    return offsets;
-}
-
 function getGroupId(group: string[]) {
     return `group:${group.join("+")}`;
+}
+
+function getPersonPortId(personId: string) {
+    return `${personId}:top`;
+}
+
+function getFamilyPortId(family: Family) {
+    return `${family.id}:children`;
+}
+
+function getChildEdgeId(family: Family, childId: string) {
+    return `${family.id}->${childId}`;
+}
+
+/** Finds how far the middle of a person's box is from the left edge of their group. */
+function getCenterInGroup(group: string[], personId: string) {
+    return group.indexOf(personId) * PARTNER_STEP + PERSON_NODE_WIDTH / 2;
 }
 
 /**
@@ -102,18 +107,11 @@ function getGroupId(group: string[]) {
  * where the line to their children leaves.
  * Lines that share a port are drawn together, so the children branch off one line.
  */
-function toElkNode(
-    group: string[],
-    families: Family[],
-    offsets: Map<string, number>,
-): ElkNode {
-    const width =
-        group.length * PERSON_NODE_WIDTH + (group.length - 1) * PARTNER_GAP;
-
+function toElkNode(group: string[], families: Family[]): ElkNode {
     const personPorts = group.map((id) =>
         createPort(
-            `${id}:top`,
-            (offsets.get(id) ?? 0) + PERSON_NODE_WIDTH / 2,
+            getPersonPortId(id),
+            getCenterInGroup(group, id),
             0,
             "NORTH",
         ),
@@ -122,8 +120,8 @@ function toElkNode(
         .filter((family) => family.partnerIds.some((id) => group.includes(id)))
         .map((family) =>
             createPort(
-                `${family.id}:children`,
-                getMiddleOfPartners(family, offsets),
+                getFamilyPortId(family),
+                getMiddleOfPartners(family, group),
                 PERSON_NODE_HEIGHT,
                 "SOUTH",
             ),
@@ -131,7 +129,7 @@ function toElkNode(
 
     return {
         id: getGroupId(group),
-        width,
+        width: group.length * PARTNER_STEP - PARTNER_GAP,
         height: PERSON_NODE_HEIGHT,
         layoutOptions: { "elk.portConstraints": "FIXED_POS" },
         ports: [...personPorts, ...familyPorts],
@@ -148,10 +146,8 @@ function createPort(
 }
 
 // For a single parent, this is the middle of their box.
-function getMiddleOfPartners(family: Family, offsets: Map<string, number>) {
-    const centers = family.partnerIds.map(
-        (id) => (offsets.get(id) ?? 0) + PERSON_NODE_WIDTH / 2,
-    );
+function getMiddleOfPartners(family: Family, group: string[]) {
+    const centers = family.partnerIds.map((id) => getCenterInGroup(group, id));
 
     return centers.reduce((sum, center) => sum + center, 0) / centers.length;
 }
@@ -163,9 +159,9 @@ function toElkEdges(family: Family): ElkExtendedEdge[] {
     }
 
     return family.childIds.map((childId) => ({
-        id: `${family.id}->${childId}`,
-        sources: [`${family.id}:children`],
-        targets: [`${childId}:top`],
+        id: getChildEdgeId(family, childId),
+        sources: [getFamilyPortId(family)],
+        targets: [getPersonPortId(childId)],
     }));
 }
 
@@ -230,7 +226,7 @@ function createFamilyEdges(
     }
 
     for (const childId of family.childIds) {
-        const id = `${family.id}->${childId}`;
+        const id = getChildEdgeId(family, childId);
         const route = routes.get(id) ?? [];
         const points = partnerLineMiddle
             ? [partnerLineMiddle, ...route]
