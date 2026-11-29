@@ -1,5 +1,7 @@
 export const theme = {
     colors: {
+        background: "#fff",
+        text: "#000",
         border: "#000",
     },
     spacing: {

@@ -39,6 +39,7 @@ export function FamilyTreeGraph() {
                 nodeTypes={NODE_TYPES}
                 nodesDraggable={false}
                 nodesConnectable={false}
+                forceColorMode="light"
                 fitView
             />
         </FamilyTreeGraphCanvas>
