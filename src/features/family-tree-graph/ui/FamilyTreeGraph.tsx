@@ -1,7 +1,11 @@
 import { ReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { useFamilyTreeStore } from "@/entities/family-tree";
+import {
+    useFamilyTreeStore,
+    useFocusedPersonStore,
+} from "@/entities/family-tree";
 import { useFamilyTreeLayout } from "../api/queries";
+import { CenterOnPerson } from "./CenterOnPerson";
 import { FamilyTreeGraphCanvas } from "./FamilyTreeGraph.styles";
 import { PersonNode } from "./PersonNode";
 import { RoutedEdge } from "./RoutedEdge";
@@ -16,6 +20,9 @@ const EDGE_TYPES = {
 
 export function FamilyTreeGraph() {
     const familyTree = useFamilyTreeStore((state) => state.familyTree);
+    const focusedPersonId = useFocusedPersonStore(
+        (state) => state.focusedPersonId,
+    );
     const {
         data: layout,
         isPending,
@@ -34,6 +41,11 @@ export function FamilyTreeGraph() {
         return <p role="alert">The family tree could not be arranged.</p>;
     }
 
+    // The remembered person may come from another file.
+    const isFocusedPersonInTree = familyTree.people.some(
+        (person) => person.id === focusedPersonId,
+    );
+
     return (
         <FamilyTreeGraphCanvas>
             <ReactFlow
@@ -45,8 +57,13 @@ export function FamilyTreeGraph() {
                 nodesConnectable={false}
                 forceColorMode="light"
                 proOptions={{ hideAttribution: true }}
-                fitView
-            />
+            >
+                <CenterOnPerson
+                    personId={
+                        isFocusedPersonInTree ? focusedPersonId : undefined
+                    }
+                />
+            </ReactFlow>
         </FamilyTreeGraphCanvas>
     );
 }

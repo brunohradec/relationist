@@ -1,6 +1,6 @@
 import { Position, type NodeProps } from "@xyflow/react";
+import { formatLifespan } from "@/entities/family-tree";
 import type { PersonNodeType } from "../model/layout";
-import { formatLifespan } from "../model/lifespan";
 import { PersonNodeBox, PersonNodeHandle } from "./PersonNode.styles";
 
 export function PersonNode({ data }: NodeProps<PersonNodeType>) {
