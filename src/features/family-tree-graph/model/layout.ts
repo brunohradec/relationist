@@ -16,7 +16,11 @@ export type PersonNodeType = Node<
     { person: Person; hiddenRelativeCount: number },
     "person"
 >;
-export type RoutedEdgeType = Edge<{ points: XYPosition[] }, "routed">;
+export type LineKind = "partners" | "children" | "siblings";
+export type RoutedEdgeType = Edge<
+    { kind: LineKind; points: XYPosition[] },
+    "routed"
+>;
 
 const elk = new ELK();
 
@@ -205,6 +209,7 @@ function createFamilyEdges(
     }
 
     const edges: RoutedEdgeType[] = [];
+    let partnerLine: RoutedEdgeType | undefined;
     let partnerLineMiddle: XYPosition | undefined;
 
     if (secondId) {
@@ -216,15 +221,17 @@ function createFamilyEdges(
         const start = { x: left.x + PERSON_NODE_WIDTH, y };
         const end = { x: right.x, y };
 
-        edges.push(
-            createEdge(`${family.id}:partners`, firstId, secondId, [
-                start,
-                end,
-            ]),
+        partnerLine = createEdge(
+            `${family.id}:partners`,
+            "partners",
+            firstId,
+            secondId,
+            [start, end],
         );
         partnerLineMiddle = { x: (start.x + end.x) / 2, y };
     }
 
+    const hasSiblings = family.childIds.length > 1;
     for (const childId of family.childIds) {
         const id = getChildEdgeId(family, childId);
         const route = routes.get(id) ?? [];
@@ -234,17 +241,75 @@ function createFamilyEdges(
 
         // React Flow needs a source node, so the line starts from the first partner.
         // Its shape comes only from the points.
-        edges.push(createEdge(id, firstId, childId, points));
+        edges.push(
+            ...createChildEdges(id, firstId, childId, points, hasSiblings),
+        );
+    }
+
+    // Lines are drawn in order, so the partner line comes last to be drawn on top.
+    if (partnerLine) {
+        edges.push(partnerLine);
     }
 
     return edges;
 }
 
-function createEdge(
+/**
+ * Splits the line to a child where it runs along the bar that joins the siblings.
+ * The part above the bar comes from the parents and the part below it goes to the child.
+ * A line that goes straight down, or an only child's line, stays whole.
+ */
+function createChildEdges(
     id: string,
     source: string,
     target: string,
     points: XYPosition[],
+    hasSiblings: boolean,
+): RoutedEdgeType[] {
+    const isBarStart = (point: XYPosition, index: number) =>
+        isHorizontal(point, points[index + 1]);
+    const barStart = points.findIndex(isBarStart);
+    const barEnd = points.findLastIndex(isBarStart) + 1;
+
+    if (!hasSiblings || barStart === -1) {
+        return [createEdge(id, "children", source, target, points)];
+    }
+
+    return [
+        createEdge(
+            `${id}:from-parents`,
+            "children",
+            source,
+            target,
+            points.slice(0, barStart + 1),
+        ),
+        createEdge(
+            `${id}:siblings`,
+            "siblings",
+            source,
+            target,
+            points.slice(barStart, barEnd + 1),
+        ),
+        createEdge(
+            `${id}:to-child`,
+            "children",
+            source,
+            target,
+            points.slice(barEnd),
+        ),
+    ];
+}
+
+function isHorizontal(from: XYPosition, to: XYPosition | undefined) {
+    return to !== undefined && from.y === to.y && from.x !== to.x;
+}
+
+function createEdge(
+    id: string,
+    kind: LineKind,
+    source: string,
+    target: string,
+    points: XYPosition[],
 ): RoutedEdgeType {
-    return { id, type: "routed", source, target, data: { points } };
+    return { id, type: "routed", source, target, data: { kind, points } };
 }

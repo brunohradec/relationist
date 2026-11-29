@@ -5,6 +5,7 @@ import { useFamilyTreeLayout } from "../api/queries";
 import { useExpandedPeopleStore } from "../model/store";
 import { AdjustViewport } from "./AdjustViewport";
 import { FamilyTreeGraphCanvas } from "./FamilyTreeGraph.styles";
+import { LineLegend } from "./LineLegend";
 import { PersonNode } from "./PersonNode";
 import { RoutedEdge } from "./RoutedEdge";
 
@@ -61,6 +62,7 @@ export function FamilyTreeGraph() {
                     nodes={layout.nodes}
                     isLayoutReady={!isPlaceholderData}
                 />
+                <LineLegend />
             </ReactFlow>
         </FamilyTreeGraphCanvas>
     );

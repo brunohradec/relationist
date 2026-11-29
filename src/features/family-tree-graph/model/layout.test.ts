@@ -19,6 +19,22 @@ const familyTree: FamilyTree = {
     ],
 };
 
+const siblingsTree: FamilyTree = {
+    people: [
+        { id: "@FATHER@" },
+        { id: "@MOTHER@" },
+        { id: "@FIRST_CHILD@" },
+        { id: "@SECOND_CHILD@" },
+    ],
+    families: [
+        {
+            id: "@F1@",
+            partnerIds: ["@FATHER@", "@MOTHER@"],
+            childIds: ["@FIRST_CHILD@", "@SECOND_CHILD@"],
+        },
+    ],
+};
+
 /** Finds the edges and the middle of a person's box on the canvas. */
 function getBox(layout: FamilyTreeLayout, id: string) {
     const node = layout.nodes.find((node) => node.id === id);
@@ -47,6 +63,12 @@ function getPoints(layout: FamilyTreeLayout, edgeId: string) {
     }
 
     return edge.data.points;
+}
+
+function getKinds(layout: FamilyTreeLayout) {
+    return Object.fromEntries(
+        layout.edges.map((edge) => [edge.id, edge.data?.kind]),
+    );
 }
 
 describe("layoutFamilyTree", () => {
@@ -191,6 +213,53 @@ describe("layoutFamilyTree", () => {
                 const isStraight = from?.x === to?.x || from?.y === to?.y;
                 expect(isStraight).toBe(true);
             }
+        }
+    });
+
+    it("marks the partner line and the line to an only child", async () => {
+        const layout = await layoutFamilyTree({
+            familyTree,
+            hiddenRelativeCounts: new Map(),
+        });
+
+        expect(getKinds(layout)).toEqual({
+            "@F1@:partners": "partners",
+            "@F1@->@CHILD@": "children",
+        });
+    });
+
+    it("draws the bar that joins siblings as its own line", async () => {
+        const layout = await layoutFamilyTree({
+            familyTree: siblingsTree,
+            hiddenRelativeCounts: new Map(),
+        });
+
+        const siblingLines = layout.edges.filter(
+            (edge) => edge.data?.kind === "siblings",
+        );
+        expect(siblingLines.length).toBeGreaterThan(0);
+        for (const line of siblingLines) {
+            const heights = getPoints(layout, line.id).map(({ y }) => y);
+            expect(new Set(heights).size).toBe(1);
+        }
+    });
+
+    it("draws the lines from the parents to the bar and from the bar to each child", async () => {
+        const layout = await layoutFamilyTree({
+            familyTree: siblingsTree,
+            hiddenRelativeCounts: new Map(),
+        });
+
+        for (const childId of ["@FIRST_CHILD@", "@SECOND_CHILD@"]) {
+            const child = getBox(layout, childId);
+            const linesToChild = layout.edges.filter(
+                (edge) =>
+                    edge.target === childId && edge.data?.kind === "children",
+            );
+            const ends = linesToChild.map((line) =>
+                getPoints(layout, line.id).at(-1),
+            );
+            expect(ends).toContainEqual({ x: child.centerX, y: child.top });
         }
     });
 

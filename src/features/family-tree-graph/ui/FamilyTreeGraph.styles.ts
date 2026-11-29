@@ -7,5 +7,4 @@ export const FamilyTreeGraphCanvas = styled.div`
     min-height: 0;
     --xy-background-color: ${({ theme }) => theme.colors.background};
     --xy-node-color: ${({ theme }) => theme.colors.text};
-    --xy-edge-stroke: ${({ theme }) => theme.colors.border};
 `;

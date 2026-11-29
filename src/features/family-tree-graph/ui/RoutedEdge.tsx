@@ -1,12 +1,12 @@
-import { BaseEdge, type EdgeProps } from "@xyflow/react";
+import type { EdgeProps } from "@xyflow/react";
 import type { RoutedEdgeType } from "../model/layout";
+import { FamilyLine } from "./FamilyLine";
 
-/** Draws a line along the route that the layout planned, from one point to the next. */
+/** Draws a line along the route that the layout planned. */
 export function RoutedEdge({ data }: EdgeProps<RoutedEdgeType>) {
-    const points = data?.points ?? [];
-    const path = points
-        .map(({ x, y }, index) => `${index === 0 ? "M" : "L"} ${x} ${y}`)
-        .join(" ");
+    if (!data) {
+        return null;
+    }
 
-    return <BaseEdge path={path} />;
+    return <FamilyLine kind={data.kind} points={data.points} />;
 }
