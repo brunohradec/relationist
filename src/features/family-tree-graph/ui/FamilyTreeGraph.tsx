@@ -3,9 +3,8 @@ import "@xyflow/react/dist/base.css";
 import { useFamilyTreeStore, useFocusedPersonId } from "@/entities/family-tree";
 import { useFamilyTreeLayout } from "../api/queries";
 import { useExpandedPeopleStore } from "../model/store";
-import { CenterOnPerson } from "./CenterOnPerson";
+import { AdjustViewport } from "./AdjustViewport";
 import { FamilyTreeGraphCanvas } from "./FamilyTreeGraph.styles";
-import { KeepPersonInPlace } from "./KeepPersonInPlace";
 import { PersonNode } from "./PersonNode";
 import { RoutedEdge } from "./RoutedEdge";
 
@@ -55,14 +54,12 @@ export function FamilyTreeGraph() {
                 forceColorMode="light"
                 proOptions={{ hideAttribution: true }}
             >
-                <CenterOnPerson
-                    personId={focusedPersonId}
+                <AdjustViewport
                     familyTree={familyTree}
-                    isLayoutReady={!isPlaceholderData}
-                />
-                <KeepPersonInPlace
-                    personId={lastToggledId}
+                    focusedPersonId={focusedPersonId}
+                    toggledPersonId={lastToggledId}
                     nodes={layout.nodes}
+                    isLayoutReady={!isPlaceholderData}
                 />
             </ReactFlow>
         </FamilyTreeGraphCanvas>

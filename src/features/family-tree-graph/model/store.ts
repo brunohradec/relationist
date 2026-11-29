@@ -24,10 +24,7 @@ export const useExpandedPeopleStore = create<ExpandedPeopleState>()((set) => ({
 }));
 
 function collapseEveryone() {
-    useExpandedPeopleStore.setState({
-        expandedIds: [],
-        lastToggledId: undefined,
-    });
+    useExpandedPeopleStore.setState({ expandedIds: [] });
 }
 
 // A new file, or a new person to center on, starts collapsed again.
