@@ -85,21 +85,18 @@ function addEach(set: Set<string>, values: string[] = []) {
     }
 }
 
-// An expanded person can show another expanded person, who then shows their relatives too.
-// So it repeats until nothing new is shown.
 function showExpandedRelatives(
     shownIds: Set<string>,
     expandedIds: string[],
     relatives: Relatives,
 ) {
-    let previousSize = 0;
+    const expanded = new Set(expandedIds);
 
-    while (shownIds.size !== previousSize) {
-        previousSize = shownIds.size;
-        for (const id of expandedIds) {
-            if (shownIds.has(id)) {
-                addEach(shownIds, getAllRelatives(id, relatives));
-            }
+    // The loop also visits people added while it runs.
+    // So an expanded person shown by another one shows their relatives too.
+    for (const id of shownIds) {
+        if (expanded.has(id)) {
+            addEach(shownIds, getAllRelatives(id, relatives));
         }
     }
 }

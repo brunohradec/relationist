@@ -133,6 +133,39 @@ describe("collapseFamilyTree", () => {
         );
     });
 
+    it("shows the relatives of an expanded person who another expanded person shows", () => {
+        const inLawsTree: FamilyTree = {
+            people: [
+                { id: "@ME@" },
+                { id: "@SPOUSE@" },
+                { id: "@FATHER_IN_LAW@" },
+                { id: "@SISTER_IN_LAW@" },
+            ],
+            families: [
+                {
+                    id: "@MY_FAMILY@",
+                    partnerIds: ["@ME@", "@SPOUSE@"],
+                    childIds: [],
+                },
+                {
+                    id: "@SPOUSE_PARENTS@",
+                    partnerIds: ["@FATHER_IN_LAW@"],
+                    childIds: ["@SPOUSE@", "@SISTER_IN_LAW@"],
+                },
+            ],
+        };
+
+        const { familyTree: collapsedTree } = collapseFamilyTree(
+            inLawsTree,
+            "@ME@",
+            ["@FATHER_IN_LAW@", "@SPOUSE@"],
+        );
+
+        expect(collapsedTree.people.map((person) => person.id)).toContain(
+            "@SISTER_IN_LAW@",
+        );
+    });
+
     it("ignores an expanded person who is hidden", () => {
         expect(getShownIds("@ME@", ["@COUSIN@"])).not.toContain("@COUSIN@");
     });
