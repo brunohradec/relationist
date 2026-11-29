@@ -1,0 +1,27 @@
+import type { Person } from "@/entities/family-tree";
+
+/** Shows when a person lived as years, such as "1900–1980", "b. 1900" or "d. 1980". */
+export function formatLifespan({ birthDate, deathDate }: Person) {
+    const birthYear = getYear(birthDate);
+    const deathYear = getYear(deathDate);
+
+    if (birthYear && deathYear) {
+        return `${birthYear}–${deathYear}`;
+    }
+
+    if (birthYear) {
+        return `b. ${birthYear}`;
+    }
+
+    if (deathYear) {
+        return `d. ${deathYear}`;
+    }
+
+    return undefined;
+}
+
+// GEDCOM dates come in many forms, such as "12 MAR 1900", "ABT 1900" or "BET 1900 AND 1910".
+// The first year in the date is close enough for the tree.
+function getYear(date: string | undefined) {
+    return date?.match(/\d{4}/)?.[0];
+}

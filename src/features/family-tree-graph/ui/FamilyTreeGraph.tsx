@@ -1,0 +1,46 @@
+import { ReactFlow } from "@xyflow/react";
+import "@xyflow/react/dist/base.css";
+import { useFamilyTreeStore } from "@/entities/family-tree";
+import { useFamilyTreeLayout } from "../api/queries";
+import { FamilyNode } from "./FamilyNode";
+import { FamilyTreeGraphCanvas } from "./FamilyTreeGraph.styles";
+import { PersonNode } from "./PersonNode";
+
+const NODE_TYPES = {
+    person: PersonNode,
+    family: FamilyNode,
+};
+
+export function FamilyTreeGraph() {
+    const familyTree = useFamilyTreeStore((state) => state.familyTree);
+    const {
+        data: layout,
+        isPending,
+        isError,
+    } = useFamilyTreeLayout(familyTree);
+
+    if (!familyTree) {
+        return <p>Choose a GEDCOM file to see its family tree.</p>;
+    }
+
+    if (isPending) {
+        return <p>Arranging the family tree...</p>;
+    }
+
+    if (isError) {
+        return <p role="alert">The family tree could not be arranged.</p>;
+    }
+
+    return (
+        <FamilyTreeGraphCanvas>
+            <ReactFlow
+                nodes={layout.nodes}
+                edges={layout.edges}
+                nodeTypes={NODE_TYPES}
+                nodesDraggable={false}
+                nodesConnectable={false}
+                fitView
+            />
+        </FamilyTreeGraphCanvas>
+    );
+}
