@@ -64,7 +64,7 @@ describe("parseGedcom", () => {
     });
 
     it("accepts Windows line endings and a byte order mark", () => {
-        const text = "﻿0 HEAD\r\n0 @I1@ INDI\r\n1 NAME Ana\r\n0 TRLR\r\n";
+        const text = "\uFEFF0 HEAD\r\n0 @I1@ INDI\r\n1 NAME Ana\r\n0 TRLR\r\n";
 
         const familyTree = parseGedcom(text);
 

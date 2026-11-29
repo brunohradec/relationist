@@ -33,14 +33,16 @@ function parseNodes(text: string): GedcomNode[] {
     const records: GedcomNode[] = [];
     // The last node seen on each level. A line's parent is the last node one level above it.
     const lastNodeOnLevel: GedcomNode[] = [];
-    const lines = text.replace(/^﻿/, "").split(/\r\n|\r|\n/);
+    const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
 
     for (const [index, line] of lines.entries()) {
-        if (line.trim() === "") {
+        const trimmedLine = line.trim();
+
+        if (trimmedLine === "") {
             continue;
         }
 
-        const match = LINE_PATTERN.exec(line.trim());
+        const match = LINE_PATTERN.exec(trimmedLine);
 
         if (!match) {
             throw new GedcomError(`Line ${index + 1} is not valid GEDCOM.`);
@@ -81,12 +83,8 @@ function toPerson(record: GedcomNode): Person {
 function toFamily(record: GedcomNode): Family {
     return {
         id: getId(record),
-        partnerIds: record.children
-            .filter((child) => child.tag === "HUSB" || child.tag === "WIFE")
-            .map((child) => child.value),
-        childIds: record.children
-            .filter((child) => child.tag === "CHIL")
-            .map((child) => child.value),
+        partnerIds: findValues(record, ["HUSB", "WIFE"]),
+        childIds: findValues(record, ["CHIL"]),
     };
 }
 
@@ -104,6 +102,12 @@ function findChild(node: GedcomNode | undefined, tag: string) {
 
 function findValue(node: GedcomNode | undefined, tag: string) {
     return findChild(node, tag)?.value || undefined;
+}
+
+function findValues(node: GedcomNode, tags: string[]) {
+    return node.children
+        .filter((child) => tags.includes(child.tag))
+        .map((child) => child.value);
 }
 
 // GEDCOM marks the surname with slashes, such as "John /Smith/".
