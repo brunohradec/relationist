@@ -85,7 +85,7 @@ Make the meaning obvious from the code first, through clear names and simple str
 Write a comment only when the code cannot say it on its own.
 
 A comment explains why, not what. Keep it short.
-Write separate short sentences. Never use em dashes.
+Write separate short sentences. Never use em dashes, and never join sentences with a semicolon.
 
 Use `//` for single-line comments and `/* */` for multi-line comments.
 
