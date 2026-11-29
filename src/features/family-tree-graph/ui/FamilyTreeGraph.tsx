@@ -5,9 +5,12 @@ import {
     useFocusedPersonStore,
 } from "@/entities/family-tree";
 import { useFamilyTreeLayout } from "../api/queries";
+import { collapseFamilyTree } from "../model/collapse";
+import { useExpandedPeopleStore } from "../model/store";
 import { CenterOnPerson } from "./CenterOnPerson";
 import { FamilyTreeGraphCanvas } from "./FamilyTreeGraph.styles";
-import { PersonNode } from "./PersonNode";
+import { KeepPersonInPlace } from "./KeepPersonInPlace";
+import { PersonNode, type PersonNodeType } from "./PersonNode";
 import { RoutedEdge } from "./RoutedEdge";
 
 const NODE_TYPES = {
@@ -23,13 +26,21 @@ export function FamilyTreeGraph() {
     const focusedPersonId = useFocusedPersonStore(
         (state) => state.focusedPersonId,
     );
+    const expandedIds = useExpandedPeopleStore((state) => state.expandedIds);
+    const lastToggledId = useExpandedPeopleStore(
+        (state) => state.lastToggledId,
+    );
+    const collapsedTree =
+        familyTree &&
+        collapseFamilyTree(familyTree, focusedPersonId, expandedIds);
     const {
         data: layout,
         isPending,
         isError,
-    } = useFamilyTreeLayout(familyTree);
+        isPlaceholderData,
+    } = useFamilyTreeLayout(collapsedTree?.familyTree);
 
-    if (!familyTree) {
+    if (!familyTree || !collapsedTree) {
         return <p>Choose a GEDCOM file to see its family tree.</p>;
     }
 
@@ -45,11 +56,19 @@ export function FamilyTreeGraph() {
     const isFocusedPersonInTree = familyTree.people.some(
         (person) => person.id === focusedPersonId,
     );
+    const nodes: PersonNodeType[] = layout.nodes.map((node) => ({
+        ...node,
+        data: {
+            ...node.data,
+            hiddenRelativeCount:
+                collapsedTree.hiddenRelativeCounts.get(node.id) ?? 0,
+        },
+    }));
 
     return (
         <FamilyTreeGraphCanvas>
             <ReactFlow
-                nodes={layout.nodes}
+                nodes={nodes}
                 edges={layout.edges}
                 nodeTypes={NODE_TYPES}
                 edgeTypes={EDGE_TYPES}
@@ -62,7 +81,10 @@ export function FamilyTreeGraph() {
                     personId={
                         isFocusedPersonInTree ? focusedPersonId : undefined
                     }
+                    familyTree={familyTree}
+                    isLayoutReady={!isPlaceholderData}
                 />
+                <KeepPersonInPlace personId={lastToggledId} nodes={nodes} />
             </ReactFlow>
         </FamilyTreeGraphCanvas>
     );

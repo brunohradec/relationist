@@ -9,7 +9,7 @@ const PERSON_NODE_HEIGHT = 60;
 const PARTNER_GAP = 40;
 const ORIGIN: XYPosition = { x: 0, y: 0 };
 
-export type PersonNodeType = Node<{ person: Person }, "person">;
+export type PersonLayoutNode = Node<{ person: Person }, "person">;
 export type RoutedEdgeType = Edge<{ points: XYPosition[] }, "routed">;
 
 const elk = new ELK();
@@ -182,7 +182,7 @@ function getRoutePoints({ sections = [] }: ElkExtendedEdge): XYPosition[] {
 function createPersonNode(
     person: Person,
     position: XYPosition,
-): PersonNodeType {
+): PersonLayoutNode {
     return {
         id: person.id,
         type: "person",

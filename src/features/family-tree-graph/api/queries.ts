@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import type { FamilyTree } from "@/entities/family-tree";
 import { layoutFamilyTree } from "../model/layout";
 
@@ -15,5 +15,7 @@ export function useFamilyTreeLayout(familyTree: FamilyTree | undefined) {
         queryFn: familyTree ? () => layoutFamilyTree(familyTree) : skipToken,
         // The layout depends only on the tree, so it never goes out of date.
         staleTime: Infinity,
+        // The old tree stays on screen while the tree is arranged again after a change.
+        placeholderData: keepPreviousData,
     });
 }
