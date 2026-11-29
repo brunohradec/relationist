@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent } from "react";
 import {
     useFamilyTreeStore,
+    useFocusedPersonId,
     useFocusedPersonStore,
 } from "@/entities/family-tree";
 import { createPersonOptions } from "../model/options";
@@ -11,9 +12,7 @@ import { createPersonOptions } from "../model/options";
  */
 export function PersonFocusPicker() {
     const familyTree = useFamilyTreeStore((state) => state.familyTree);
-    const focusedPersonId = useFocusedPersonStore(
-        (state) => state.focusedPersonId,
-    );
+    const focusedPersonId = useFocusedPersonId();
     const setFocusedPersonId = useFocusedPersonStore(
         (state) => state.setFocusedPersonId,
     );

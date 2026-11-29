@@ -74,10 +74,6 @@ describe("collapseFamilyTree", () => {
         expect(getShownIds()).toEqual(PEOPLE);
     });
 
-    it("shows everyone when the centered person is not in the file", () => {
-        expect(getShownIds("@SOMEONE_ELSE@")).toEqual(PEOPLE);
-    });
-
     it("shows the person with their partner and all their descendants with partners", () => {
         expect(getShownIds("@ME@")).toEqual(
             expect.arrayContaining([

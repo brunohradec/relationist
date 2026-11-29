@@ -1,9 +1,6 @@
 import { ReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import {
-    useFamilyTreeStore,
-    useFocusedPersonStore,
-} from "@/entities/family-tree";
+import { useFamilyTreeStore, useFocusedPersonId } from "@/entities/family-tree";
 import { useFamilyTreeLayout } from "../api/queries";
 import { collapseFamilyTree } from "../model/collapse";
 import { useExpandedPeopleStore } from "../model/store";
@@ -23,9 +20,7 @@ const EDGE_TYPES = {
 
 export function FamilyTreeGraph() {
     const familyTree = useFamilyTreeStore((state) => state.familyTree);
-    const focusedPersonId = useFocusedPersonStore(
-        (state) => state.focusedPersonId,
-    );
+    const focusedPersonId = useFocusedPersonId();
     const expandedIds = useExpandedPeopleStore((state) => state.expandedIds);
     const lastToggledId = useExpandedPeopleStore(
         (state) => state.lastToggledId,
@@ -52,10 +47,6 @@ export function FamilyTreeGraph() {
         return <p role="alert">The family tree could not be arranged.</p>;
     }
 
-    // The remembered person may come from another file.
-    const isFocusedPersonInTree = familyTree.people.some(
-        (person) => person.id === focusedPersonId,
-    );
     const nodes: PersonNodeType[] = layout.nodes.map((node) => ({
         ...node,
         data: {
@@ -78,9 +69,7 @@ export function FamilyTreeGraph() {
                 proOptions={{ hideAttribution: true }}
             >
                 <CenterOnPerson
-                    personId={
-                        isFocusedPersonInTree ? focusedPersonId : undefined
-                    }
+                    personId={focusedPersonId}
                     familyTree={familyTree}
                     isLayoutReady={!isPlaceholderData}
                 />

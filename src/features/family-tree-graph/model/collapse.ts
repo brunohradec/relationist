@@ -19,15 +19,11 @@ export function collapseFamilyTree(
     focusedPersonId: string | undefined,
     expandedIds: string[],
 ): CollapsedFamilyTree {
-    const relatives = findRelatives(familyTree.families);
-    const isFocusedPersonInTree = familyTree.people.some(
-        (person) => person.id === focusedPersonId,
-    );
-
-    if (!focusedPersonId || !isFocusedPersonInTree) {
+    if (!focusedPersonId) {
         return { familyTree, hiddenRelativeCounts: new Map() };
     }
 
+    const relatives = findRelatives(familyTree.families);
     const shownIds = findCloseFamily(focusedPersonId, relatives);
     showExpandedRelatives(shownIds, expandedIds, relatives);
 
